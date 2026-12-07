@@ -1,0 +1,24 @@
+# Local secrets and environment-specific configuration
+.env
+.env.*
+!.env.example
+
+# Gradle and Kotlin build output/cache
+.gradle/
+build/
+.kotlin/
+out/
+
+# IntelliJ IDEA local project state
+.idea/
+*.iml
+
+# Operating system and JVM crash files
+.DS_Store
+Thumbs.db
+Desktop.ini
+hs_err_pid*
+replay_pid*
+
+# Local logs
+*.log
