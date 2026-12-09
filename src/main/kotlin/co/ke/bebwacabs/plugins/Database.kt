@@ -2,8 +2,10 @@ package co.ke.bebwacabs.plugins
 
 import co.ke.bebwacabs.models.Drivers
 import co.ke.bebwacabs.models.OtpCodes
+import co.ke.bebwacabs.models.OtpRequestLimits
 import co.ke.bebwacabs.models.ScheduledTrips
 import co.ke.bebwacabs.models.TripEvents
+import co.ke.bebwacabs.models.TripPaymentAttempts
 import co.ke.bebwacabs.models.Trips
 import co.ke.bebwacabs.models.Users
 import co.ke.bebwacabs.models.Vehicles
@@ -15,7 +17,7 @@ import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.transaction
 
-fun Application.configureDatabase() {
+fun Application.configureDatabase(): Database {
     val dbUrl = System.getenv("DB_URL") ?: System.getProperty("DB_URL")
         ?: environment.config.propertyOrNull("db.url")?.getString()
         ?: "jdbc:h2:mem:bebwa;DB_CLOSE_DELAY=-1"
@@ -35,11 +37,16 @@ fun Application.configureDatabase() {
     }
 
     val dataSource = HikariDataSource(config)
-    Database.connect(dataSource)
+    val database = Database.connect(dataSource)
 
-    // Auto-create tables on startup
-    transaction {
-        SchemaUtils.create(Users, Drivers, Vehicles, Trips, TripEvents, WalletLedger, ScheduledTrips, OtpCodes)
+    // H2 is a disposable local-development database. PostgreSQL schemas are
+    // managed by versioned migrations, never changed implicitly at app startup.
+    if (dbUrl.startsWith("jdbc:h2:", ignoreCase = true)) {
+        transaction(database) {
+            SchemaUtils.create(Users, Drivers, Vehicles, Trips, TripEvents, TripPaymentAttempts, WalletLedger, ScheduledTrips, OtpCodes, OtpRequestLimits)
+        }
+    } else {
+        log.info("Skipping automatic schema creation for PostgreSQL; apply database migrations separately")
     }
 
     log.info("Database connected")
@@ -48,4 +55,6 @@ fun Application.configureDatabase() {
         dataSource.close()
         log.info("Database connection closed")
     }
+
+    return database
 }

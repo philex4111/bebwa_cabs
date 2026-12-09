@@ -7,12 +7,19 @@ import org.jetbrains.exposed.sql.javatime.datetime
 object Drivers : Table("drivers") {
     val id = integer("id").autoIncrement()
     val userId = integer("user_id").uniqueIndex().references(Users.id, onDelete = ReferenceOption.CASCADE)
-    val licenseNumber = varchar("license_number", 50).uniqueIndex()
+    // Identity values in these columns are AES-GCM ciphertext, never plaintext.
+    val licenseNumber = varchar("license_number", 200)
+    val licenseNumberHash = varchar("license_number_hash", 64).uniqueIndex()
     val licenseExpiry = datetime("license_expiry")
-    val psvBadgeNumber = varchar("psv_badge_number", 50).uniqueIndex().nullable()
+    val psvBadgeNumber = varchar("psv_badge_number", 200).nullable()
+    val psvBadgeNumberHash = varchar("psv_badge_number_hash", 64).uniqueIndex().nullable()
     val psvBadgeExpiry = datetime("psv_badge_expiry").nullable()
-    val nationalId = varchar("national_id", 20).uniqueIndex()
+    val nationalId = varchar("national_id", 100)
+    val nationalIdHash = varchar("national_id_hash", 64).uniqueIndex()
     val verificationStatus = varchar("verification_status", 30).default("PENDING") // PENDING, VERIFIED, REJECTED
+    val reviewedBy = integer("reviewed_by").references(Users.id, onDelete = ReferenceOption.SET_NULL).nullable()
+    val reviewedAt = datetime("reviewed_at").nullable()
+    val rejectionReason = varchar("rejection_reason", 500).nullable()
     val isOnline = integer("is_online").default(0)
     val currentLat = long("current_lat").nullable()
     val currentLng = long("current_lng").nullable()
@@ -30,11 +37,14 @@ object Drivers : Table("drivers") {
 data class Driver(
     val id: Int? = null,
     val userId: Int,
-    val licenseNumber: String,
+    val encryptedLicenseNumber: String,
+    val licenseNumberHash: String,
     val licenseExpiry: java.time.LocalDateTime,
-    val psvBadgeNumber: String?,
+    val encryptedPsvBadgeNumber: String?,
+    val psvBadgeNumberHash: String?,
     val psvBadgeExpiry: java.time.LocalDateTime?,
-    val nationalId: String,
+    val encryptedNationalId: String,
+    val nationalIdHash: String,
     val verificationStatus: String = "PENDING",
     val isOnline: Boolean = false,
     val currentLat: Long?,
@@ -48,31 +58,10 @@ data class Driver(
     val updatedAt: java.time.LocalDateTime = java.time.LocalDateTime.now()
 )
 
-data class DriverRequest(
-    val userId: Int,
-    val licenseNumber: String,
-    val licenseExpiry: java.time.LocalDateTime,
-    val psvBadgeNumber: String?,
-    val psvBadgeExpiry: java.time.LocalDateTime?,
-    val nationalId: String
-)
-
 data class DriverResponse(
     val id: Int,
     val userId: Int,
-    val licenseNumber: String,
-    val licenseExpiry: java.time.LocalDateTime,
-    val psvBadgeNumber: String?,
-    val psvBadgeExpiry: java.time.LocalDateTime?,
-    val nationalId: String,
     val verificationStatus: String,
     val isOnline: Boolean,
-    val currentLat: Long?,
-    val currentLng: Long?,
-    val lastLocationUpdate: java.time.LocalDateTime?,
-    val walletBalance: Long,
-    val commissionDebt: Long,
-    val rating: Int,
-    val totalTrips: Int,
     val createdAt: java.time.LocalDateTime
 )

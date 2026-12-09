@@ -7,45 +7,54 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 fun Route.configureRateLimiting() {
-    // Auth endpoints are mounted under /api/auth.
-    route("/api/auth") {
-        install(RateLimiting) {
-            rateLimiter {
-                type = TokenBucket::class
-                capacity = 10
-                rate = 1.minutes
-            }
-        }
-    }
-
-    // API endpoints: moderate limit (60 req/min)
-    route("/api") {
-        install(RateLimiting) {
-            rateLimiter {
-                type = TokenBucket::class
-                capacity = 60
-                rate = 1.minutes
-            }
-        }
-    }
-
-    // WebSocket: lenient limit (30 req/min)
-    route("/ws") {
-        install(RateLimiting) {
-            rateLimiter {
-                type = TokenBucket::class
-                capacity = 30
-                rate = 1.minutes
-            }
-        }
-    }
-
-    // Default fallback for other routes (100 req/10s)
     install(RateLimiting) {
+        guardAcceptedHandler()
         rateLimiter {
             type = TokenBucket::class
             capacity = 100
             rate = 10.seconds
+        }
+    }
+}
+
+fun Route.configureApiRateLimiting() {
+    install(RateLimiting) {
+        guardAcceptedHandler()
+        rateLimiter {
+            type = TokenBucket::class
+            capacity = 60
+            rate = 1.minutes
+        }
+    }
+}
+
+fun Route.configureAuthRateLimiting() {
+    install(RateLimiting) {
+        guardAcceptedHandler()
+        rateLimiter {
+            type = TokenBucket::class
+            capacity = 10
+            rate = 1.minutes
+        }
+    }
+}
+
+fun Route.configureWebSocketRateLimiting() {
+    install(RateLimiting) {
+        guardAcceptedHandler()
+        rateLimiter {
+            type = TokenBucket::class
+            capacity = 30
+            rate = 1.minutes
+        }
+    }
+}
+
+private fun RateLimitingConfiguration.guardAcceptedHandler() {
+    callAcceptedHandler = { result ->
+        if (!response.isCommitted && !response.isSent) {
+            response.headers.append("X-RateLimit-Remaining", "${result.remaining}")
+            response.headers.append("X-RateLimit-Measured-by", result.rateLimiter.callVolumeUnit.name)
         }
     }
 }

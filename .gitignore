@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Supabase CLI local state (project references and local metadata)
+supabase/.temp/
+
 # Gradle and Kotlin build output/cache
 .gradle/
 build/
@@ -22,3 +25,6 @@ replay_pid*
 
 # Local logs
 *.log
+
+# Local ngrok executable
+/ngrok.exe

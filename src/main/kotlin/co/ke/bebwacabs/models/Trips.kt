@@ -37,8 +37,8 @@ object Trips : Table("trips") {
     val driverNetPayout = long("driver_net_payout")
     
     // Distance and duration
-    val estimatedDistanceKm = integer("estimated_distance_km")
-    val estimatedDurationMin = integer("estimated_duration_min")
+    val estimatedDistanceMeters = long("estimated_distance_meters")
+    val estimatedDurationSeconds = long("estimated_duration_seconds")
     val actualDistanceKm = integer("actual_distance_km").nullable()
     val actualDurationMin = integer("actual_duration_min").nullable()
     
@@ -49,6 +49,8 @@ object Trips : Table("trips") {
     
     // PIN for ride start verification
     val ridePin = varchar("ride_pin", 4).nullable()
+    val ridePinHash = varchar("ride_pin_hash", 64).nullable()
+    val ridePinFailedAttempts = integer("ride_pin_failed_attempts").default(0)
     
     // Cancellation
     val cancelledBy = varchar("cancelled_by", 20).nullable() // RIDER, DRIVER, SYSTEM
@@ -89,14 +91,15 @@ data class Trip(
     val longPickupBonus: Long = 0,
     val platformFee: Long,
     val driverNetPayout: Long,
-    val estimatedDistanceKm: Int,
-    val estimatedDurationMin: Int,
+    val estimatedDistanceMeters: Long,
+    val estimatedDurationSeconds: Long,
     val actualDistanceKm: Int?,
     val actualDurationMin: Int?,
     val paymentMethod: String,
     val paymentStatus: String = "PENDING",
     val mpesaTransactionId: String?,
-    val ridePin: String?,
+    val ridePinHash: String?,
+    val ridePinFailedAttempts: Int = 0,
     val cancelledBy: String?,
     val cancellationReason: String?,
     val cancellationFee: Long = 0,
@@ -122,8 +125,8 @@ data class TripRequest(
     val dropoffAddress: String,
     val dropoffLandmark: String?,
     val paymentMethod: String,
-    val estimatedDistanceKm: Int,
-    val estimatedDurationMin: Int
+    val estimatedDistanceMeters: Long,
+    val estimatedDurationSeconds: Long
 )
 
 data class TripOfferResponse(
@@ -133,11 +136,10 @@ data class TripOfferResponse(
     val pickupLandmark: String?,
     val dropoffAddress: String,
     val dropoffLandmark: String?,
-    val estimatedDistanceKm: Int,
-    val estimatedDurationMin: Int,
+    val estimatedDistanceMeters: Long,
+    val estimatedDurationSeconds: Long,
     val driverNetPayout: Long,
     val paymentMethod: String,
-    val ridePin: String,
     val offeredAt: java.time.LocalDateTime
 )
 

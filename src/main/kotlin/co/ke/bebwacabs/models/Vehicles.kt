@@ -17,6 +17,10 @@ object Vehicles : Table("vehicles") {
     val insuranceExpiry = datetime("insurance_expiry")
     val inspectionExpiry = datetime("inspection_expiry")
     val isActive = integer("is_active").default(1)
+    val verificationStatus = varchar("verification_status", 20).default("PENDING")
+    val reviewedBy = integer("reviewed_by").references(Users.id, onDelete = ReferenceOption.SET_NULL).nullable()
+    val reviewedAt = datetime("reviewed_at").nullable()
+    val rejectionReason = varchar("rejection_reason", 500).nullable()
     val createdAt = datetime("created_at")
     val updatedAt = datetime("updated_at")
 
@@ -41,7 +45,6 @@ data class Vehicle(
 )
 
 data class VehicleRequest(
-    val driverId: Int,
     val plateNumber: String,
     val make: String,
     val model: String,
@@ -66,5 +69,6 @@ data class VehicleResponse(
     val insuranceExpiry: java.time.LocalDateTime,
     val inspectionExpiry: java.time.LocalDateTime,
     val isActive: Boolean,
+    val verificationStatus: String,
     val createdAt: java.time.LocalDateTime
 )

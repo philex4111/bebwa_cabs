@@ -8,7 +8,6 @@ object Users : Table("users") {
     val phone = varchar("phone", 20).uniqueIndex()
     val email = varchar("email", 255).uniqueIndex().nullable()
     val fullName = varchar("full_name", 255)
-    val passwordHash = varchar("password_hash", 255)
     val role = varchar("role", 20) // RIDER, DRIVER, ADMIN
     val isVerified = integer("is_verified").default(0)
     val createdAt = datetime("created_at")
@@ -22,7 +21,6 @@ data class User(
     val phone: String,
     val email: String?,
     val fullName: String,
-    val passwordHash: String,
     val role: String,
     val isVerified: Boolean = false,
     val createdAt: java.time.LocalDateTime = java.time.LocalDateTime.now(),
@@ -32,9 +30,7 @@ data class User(
 data class UserRequest(
     val phone: String,
     val email: String?,
-    val fullName: String,
-    val password: String,
-    val role: String = "RIDER"
+    val fullName: String
 )
 
 data class UserResponse(

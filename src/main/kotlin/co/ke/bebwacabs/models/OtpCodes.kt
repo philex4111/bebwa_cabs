@@ -6,7 +6,7 @@ import org.jetbrains.exposed.sql.javatime.datetime
 object OtpCodes : Table("otp_codes") {
     val id = integer("id").autoIncrement()
     val phone = varchar("phone", 20).index()
-    val code = varchar("code", 6)
+    val codeHash = varchar("code_hash", 64)
     val purpose = varchar("purpose", 30) // LOGIN, REGISTER, VERIFY_PHONE, RESET_PASSWORD
     val attempts = integer("attempts").default(0)
     val maxAttempts = integer("max_attempts").default(3)
@@ -17,10 +17,20 @@ object OtpCodes : Table("otp_codes") {
     override val primaryKey = PrimaryKey(id)
 }
 
+object OtpRequestLimits : Table("otp_request_limits") {
+    val phone = varchar("phone", 20)
+    val purpose = varchar("purpose", 30)
+    val windowStartedAt = datetime("window_started_at")
+    val requestCount = integer("request_count")
+    val lastRequestedAt = datetime("last_requested_at")
+
+    override val primaryKey = PrimaryKey(phone, purpose)
+}
+
 data class OtpCode(
     val id: Int? = null,
     val phone: String,
-    val code: String,
+    val codeHash: String,
     val purpose: String,
     val attempts: Int = 0,
     val maxAttempts: Int = 3,

@@ -3,30 +3,66 @@ package co.ke.bebwacabs.services
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-class FareCalculator {
-    fun calculateFare(
-        baseFare: Long,
-        distanceKm: Double,
-        ratePerKm: Long,
-        durationMin: Double,
-        ratePerMin: Long,
-        bonus: Long = 0
-    ): Long {
-        require(baseFare >= 0) { "baseFare must not be negative" }
-        require(distanceKm.isFinite() && distanceKm >= 0) { "distanceKm must be finite and non-negative" }
-        require(ratePerKm >= 0) { "ratePerKm must not be negative" }
-        require(durationMin.isFinite() && durationMin >= 0) { "durationMin must be finite and non-negative" }
-        require(ratePerMin >= 0) { "ratePerMin must not be negative" }
-        require(bonus >= 0) { "bonus must not be negative" }
+/** Rates are expressed in the currency's minor unit (for KES, cents). */
+data class FareTariff(
+    val baseFareMinor: Long,
+    val ratePerKmMinor: Long,
+    val ratePerMinuteMinor: Long,
+    val minimumFareMinor: Long,
+    val currency: String = "KES"
+) {
+    init {
+        require(baseFareMinor >= 0)
+        require(ratePerKmMinor >= 0)
+        require(ratePerMinuteMinor >= 0)
+        require(minimumFareMinor >= 0)
+        require(currency.matches(Regex("[A-Z]{3}")))
+    }
+}
 
-        val distanceCharge = BigDecimal.valueOf(distanceKm)
-            .multiply(BigDecimal.valueOf(ratePerKm))
-            .setScale(0, RoundingMode.HALF_UP)
+data class FareBreakdown(
+    val baseFareMinor: Long,
+    val distanceFareMinor: Long,
+    val timeFareMinor: Long,
+    val minimumFareAdjustmentMinor: Long,
+    val totalFareMinor: Long,
+    val currency: String
+)
+
+class FareCalculator {
+    fun quote(route: RouteEstimate, tariff: FareTariff): FareBreakdown {
+        require(route.distanceMeters > 0) { "Route distance must be positive" }
+        require(route.durationSeconds > 0) { "Route duration must be positive" }
+
+        val distanceFare = BigDecimal.valueOf(route.distanceMeters)
+            .multiply(BigDecimal.valueOf(tariff.ratePerKmMinor))
+            .divide(METERS_PER_KILOMETER, 0, RoundingMode.HALF_UP)
             .longValueExact()
-        val timeCharge = BigDecimal.valueOf(durationMin)
-            .multiply(BigDecimal.valueOf(ratePerMin))
-            .setScale(0, RoundingMode.HALF_UP)
+
+        val timeFare = BigDecimal.valueOf(route.durationSeconds)
+            .multiply(BigDecimal.valueOf(tariff.ratePerMinuteMinor))
+            .divide(SECONDS_PER_MINUTE, 0, RoundingMode.HALF_UP)
             .longValueExact()
-        return Math.addExact(Math.addExact(Math.addExact(baseFare, distanceCharge), timeCharge), bonus)
+
+        val subtotal = Math.addExact(
+            Math.addExact(tariff.baseFareMinor, distanceFare),
+            timeFare
+        )
+        val minimumAdjustment = (tariff.minimumFareMinor - subtotal).coerceAtLeast(0)
+        val total = Math.addExact(subtotal, minimumAdjustment)
+
+        return FareBreakdown(
+            baseFareMinor = tariff.baseFareMinor,
+            distanceFareMinor = distanceFare,
+            timeFareMinor = timeFare,
+            minimumFareAdjustmentMinor = minimumAdjustment,
+            totalFareMinor = total,
+            currency = tariff.currency
+        )
+    }
+
+    private companion object {
+        val METERS_PER_KILOMETER = BigDecimal.valueOf(1_000)
+        val SECONDS_PER_MINUTE = BigDecimal.valueOf(60)
     }
 }
