@@ -1,0 +1,11 @@
+.git
+.idea
+.gradle
+.kotlin
+build
+out
+.env
+.env.*
+!.env.example
+*.iml
+ngrok.exe

@@ -10,6 +10,25 @@ version = "0.0.1"
 
 kotlin {
     jvmToolchain(21)
+
+    // Keep the Ktor service under src/backend while preserving this root Gradle build.
+    sourceSets {
+        named("main") {
+            kotlin.srcDir("src/backend/main/kotlin")
+        }
+        named("test") {
+            kotlin.srcDir("src/backend/test/kotlin")
+        }
+    }
+}
+
+sourceSets {
+    named("main") {
+        resources.srcDir("src/backend/main/resources")
+    }
+    named("test") {
+        resources.srcDir("src/backend/test/resources")
+    }
 }
 
 application {
